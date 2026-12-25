@@ -1,0 +1,66 @@
+<ion-content [fullscreen]="true">
+  <div class="faces">
+    <header class="top">
+      <div class="brand"><img src="assets/logo.svg" alt="" width="38" height="38" /><span>My Watch</span></div>
+      <span class="tally">{{ total() }} faces</span>
+    </header>
+
+    <div class="intro">
+      <h1>Faces</h1>
+      <p>Pick one to make it yours.</p>
+    </div>
+
+    <label class="find">
+      <app-icon name="search" [size]="20" />
+      <input type="search" placeholder="Search by name" [value]="query()" (input)="search($event)" aria-label="Search faces by name" />
+      @if (query()) {
+        <button (click)="query.set('')" aria-label="Clear the search"><app-icon name="clear" [size]="20" /></button>
+      }
+    </label>
+
+    @if (!query().trim()) {
+      <div class="shelves" role="tablist" aria-label="Kinds of face">
+        @for (s of shelves; track s.id) {
+          <button role="tab" [attr.aria-selected]="shelf() === s.id" (click)="shelf.set(s.id)">
+            <app-icon [name]="s.icon" [size]="20" />{{ s.label }}<i>{{ count(s.id) }}</i>
+          </button>
+        }
+      </div>
+    }
+
+    @if (featured(); as f) {
+      <button class="hero" (click)="customise(f.card, !f.own)">
+        <span class="seat"><span class="track" aria-hidden="true"></span><app-watch-stage [pixels]="f.card.frame" [painter]="heroPainter()" [resolution]="heroPainter() === f.card.paint ? cardSize : heroSize" /></span>
+        <span class="plate">
+          <span class="text">
+            <strong>{{ f.card.design.name }}</strong>
+            <small>{{ f.card.problem ?? (f.card.bytes ? kb(f.card.bytes) + ' KB' : 'Drawing') }}</small>
+          </span>
+          <span class="go"><app-icon name="edit" [size]="18" />Customise</span>
+        </span>
+      </button>
+    }
+
+    @if (rest().length) {
+      <ul class="grid">
+        @for (item of rest(); track item.card.design.id) {
+          <li>
+            <button class="card" (click)="customise(item.card, !item.own)">
+              <span class="pedestal"><app-watch-stage size="small" [pixels]="item.card.frame" [painter]="item.card.paint" [resolution]="cardSize" /></span>
+              <span class="name">{{ item.card.design.name }}</span>
+              <span class="meta" [class.bad]="item.card.problem">{{ item.card.problem ?? (item.card.bytes ? kb(item.card.bytes) + ' KB' : 'Drawing') }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (!featured()) {
+      <p class="none">
+        @if (query().trim()) {
+          No face is called "{{ query().trim() }}". Try a shorter name.
+        } @else {
+          Nothing saved yet. Open any face, change it in the Studio and press Save; it will be kept here.
+        }
+      </p>
+    }
+  </div>
+</ion-content>

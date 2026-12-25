@@ -1,0 +1,127 @@
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/bebas-neue/400.css';
+@import '@fontsource-variable/orbitron/index.css';
+@import '@fontsource-variable/oswald/index.css';
+@import '@fontsource-variable/playfair-display/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+@import '@fontsource/rajdhani/400.css';
+@import '@fontsource/rajdhani/600.css';
+@import '@fontsource/rajdhani/700.css';
+@import '@fontsource-variable/outfit/index.css';
+@import '@fontsource-variable/doto/index.css';
+@import '@fontsource/noto-nastaliq-urdu/400.css';
+@import '@fontsource/noto-nastaliq-urdu/700.css';
+
+/* My Watch: a porcelain workbench where the watch is the only dark object. Accent is blued steel. */
+:root {
+  --porcelain: #f2f4f3;
+  --enamel: #fbfcfb;
+  --ink: #0f1a1c;
+  --steel: #5e6b6c;
+  --rule: #d5dad8;
+  --blued: #0f1a1c;
+  /* the one accent: the orange-red of a seconds hand, for anything that asks to be pressed */
+  --grad: #ff4f1f;
+  --glow: 0 10px 18px -12px rgba(255, 79, 31, .75);
+  /* the plate the watch sits on: fine engraved rings, like the bridge of a movement */
+  --aura: repeating-radial-gradient(circle at 50% 42%, rgba(15, 26, 28, .05) 0 1px, rgba(15, 26, 28, 0) 1px 10px), #e8ebe9;
+  --lume: #9fe8b8;
+  --lume-deep: #2ea868;
+  --signal: #d7263d;
+  --display: 'Archivo Variable', system-ui, sans-serif;
+
+  --ion-background-color: var(--porcelain);
+  --ion-text-color: var(--ink);
+  --ion-font-family: var(--display);
+  --ion-color-primary: var(--blued);
+}
+
+html, body { background: #f2f4f3; color: var(--ink); font-family: var(--display); -webkit-font-smoothing: antialiased; }
+ion-content { --background: transparent; }
+h1, h2, h3, p { margin: 0; }
+
+button { font-family: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blued); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: default; }
+
+.primary {
+  border: 0; border-radius: 12px; padding: 13px 20px; background: var(--grad); color: #fff; letter-spacing: .005em; font: 600 .95rem var(--display);
+  box-shadow: var(--glow), 0 1px 0 rgba(255, 255, 255, .35) inset; transition: transform .14s ease, box-shadow .14s ease;
+}
+.ghost {
+  border: 1px solid var(--rule); border-radius: 12px; padding: 12px 18px; background: var(--enamel); color: var(--ink); font: 600 .92rem var(--display);
+  box-shadow: 0 8px 16px -12px rgba(15, 26, 28, .45); transition: transform .14s ease, border-color .14s ease;
+}
+.primary:active:not(:disabled), .ghost:active:not(:disabled) { transform: scale(.97); }
+.danger-text { color: var(--signal); }
+
+/* form pieces shared by the editors */
+.group { display: grid; gap: 14px; padding: 14px; border-radius: 20px; background: #f4f6f5; border: 1px solid #e3e7e4; }
+.group > h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 .88rem var(--display); font-stretch: 108%; color: var(--ink); }
+.group > h3 app-icon { color: #5e6b6c; }
+.row { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: end; }
+.grow { flex: 1 1 140px; }
+.field { display: grid; gap: 8px; font: 500 .8rem var(--display); color: var(--steel); }
+.field > span { display: flex; justify-content: space-between; gap: 8px; }
+.field output { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.field select, .field input:not([type]), .field input[type='text'] {
+  border: 1px solid var(--rule); border-radius: 14px; background: #fff; color: var(--ink); padding: 12px 12px; font: 600 .95rem var(--display); min-width: 0;
+}
+.field select:focus, .field input:not([type]):focus, .field input[type='text']:focus { outline: none; border-color: var(--blued); box-shadow: 0 0 0 4px rgba(255, 79, 31, .2); }
+.field input.short { width: 3.2em; text-align: center; }
+
+/* a switch, not a tick box */
+.field.toggle { justify-items: start; }
+.field.toggle.solo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #f4f6f5; border: 1px solid #e3e7e4; color: var(--ink); font-size: .9rem; font-weight: 600; }
+.field input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: #cfd5d2; cursor: pointer; transition: background-color .18s ease;
+}
+.field input[type='checkbox']::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(15, 26, 28, .28);
+  transition: transform .2s cubic-bezier(.3, 1.3, .5, 1);
+}
+.field input[type='checkbox']:checked { background: #ff4f1f; }
+.field input[type='checkbox']:checked::after { transform: translateX(18px); }
+
+/* slider: a soft track and a thumb big enough for a thumb */
+.field input[type='range'] { appearance: none; -webkit-appearance: none; width: 100%; height: 30px; margin: 0; background: transparent; touch-action: pan-y; }
+.field input[type='range']::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #d5dad8; }
+.field input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; border: 2px solid #ff4f1f; box-shadow: 0 4px 10px -3px rgba(15, 26, 28, .7);
+}
+.field input[type='range']:active::-webkit-slider-thumb { transform: scale(1.12); }
+.field input[type='range']::-moz-range-track { height: 6px; border-radius: 3px; background: #d5dad8; }
+.field input[type='range']::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid #ff4f1f; }
+
+/* colour: a round swatch */
+.field input[type='color'] { appearance: none; -webkit-appearance: none; width: 44px; height: 44px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: none; box-shadow: 0 0 0 1px var(--rule), 0 6px 12px -8px rgba(15, 26, 28, .6); cursor: pointer; }
+.field input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.field input[type='color']::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.field input[type='color']::-moz-color-swatch { border: 0; border-radius: 50%; }
+.file { position: relative; display: inline-flex; align-items: center; border: 1.5px dashed #c3cac7; border-radius: 16px; padding: 12px 16px; background: #fff; color: var(--blued); font-weight: 700; font-size: .9rem; cursor: pointer; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+ion-toast { --background: var(--ink); --color: #fff; --border-radius: 14px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* room at the end of every page for the floating tab capsule */
+ion-content::part(scroll) { padding-bottom: calc(92px + var(--ion-safe-area-bottom, 0px)); }
+
+/* one entrance per screen: its parts settle into place in order, once */
+@keyframes settle { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.faces > *, .studio > *, .watch > * { animation: settle .55s cubic-bezier(.2, .8, .2, 1) both; }
+.faces > :nth-child(2), .studio > :nth-child(2), .watch > :nth-child(2) { animation-delay: .06s; }
+.faces > :nth-child(3), .studio > :nth-child(3), .watch > :nth-child(3) { animation-delay: .12s; }
+.faces > :nth-child(4), .watch > :nth-child(4) { animation-delay: .18s; }
+.faces > :nth-child(n + 5), .watch > :nth-child(n + 5) { animation-delay: .24s; }
+/* the minute track that turns behind a watch, and the seconds marker that circles it once a minute */
+@keyframes turn { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.track, .track::after { position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none; }
+.track { width: var(--track, 112%); aspect-ratio: 1; border: 1px dashed rgba(15, 26, 28, .3); transform: translate(-50%, -50%); animation: turn 240s linear infinite; }
+.track::after { content: ''; width: 100%; height: 100%; background: radial-gradient(circle at 50% 0, #ff4f1f 0 3.5px, rgba(255, 79, 31, 0) 4px); transform: translate(-50%, -50%); animation: turn 60s linear infinite; animation-direction: normal; }
+.seat { position: relative; display: grid; place-items: center; }
+.seat app-watch-stage { position: relative; }

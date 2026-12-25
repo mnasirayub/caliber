@@ -1,0 +1,22 @@
+<ion-app>
+  <ion-router-outlet />
+  <div class="topguard" aria-hidden="true"></div>
+  <div class="dockfade" aria-hidden="true"></div>
+  <nav class="dock" aria-label="Sections">
+    <a routerLink="/faces" routerLinkActive="on" #f="routerLinkActive" aria-label="Faces">
+      <app-icon [name]="f.isActive ? 'faces-on' : 'faces'" [size]="24" />
+      <span class="lbl"><span>Faces</span></span>
+    </a>
+    <a routerLink="/studio" routerLinkActive="on" #s="routerLinkActive" aria-label="Studio">
+      <app-icon [name]="s.isActive ? 'studio-on' : 'studio'" [size]="24" />
+      <span class="lbl"><span>Studio</span></span>
+    </a>
+    <a routerLink="/watch" routerLinkActive="on" #w="routerLinkActive" aria-label="Watch">
+      <span class="ico">
+        <app-icon [name]="w.isActive ? 'watch-on' : 'watch'" [size]="24" />
+        <i class="lamp" [class.lit]="device.connected()" [attr.aria-label]="device.connected() ? 'connected' : 'not connected'"></i>
+      </span>
+      <span class="lbl"><span>Watch</span></span>
+    </a>
+  </nav>
+</ion-app>

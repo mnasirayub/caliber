@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>My Watch</title>
+
+    <base href="/" />
+
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f2f4f3" />
+    <meta
+      name="viewport"
+      content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-tap-highlight" content="no" />
+
+    <link rel="icon" type="image/png" href="assets/icon/favicon.png" />
+
+    <!-- add to homescreen for ios -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <style>
+      #boot { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; align-content: center; gap: 22px;
+        background: repeating-radial-gradient(circle at 50% 44%, rgba(15, 26, 28, .05) 0 1px, rgba(15, 26, 28, 0) 1px 10px), #e8ebe9; transition: opacity .4s ease, visibility .4s; }
+      #boot.done { opacity: 0; visibility: hidden; }
+      #boot svg { width: min(46vw, 190px); height: auto; overflow: visible; }
+      #boot .dial { stroke-dasharray: 145; stroke-dashoffset: 145; animation: boot-draw .9s cubic-bezier(.6, 0, .2, 1) .1s forwards; }
+      #boot .ticks { opacity: 0; animation: boot-fade .8s ease .5s forwards; }
+      #boot .hour, #boot .minute { transform-origin: 54px 54px; opacity: 0; }
+      #boot .hour { animation: boot-hour .9s cubic-bezier(.3, 1.3, .5, 1) .55s forwards; }
+      #boot .minute { animation: boot-minute .9s cubic-bezier(.3, 1.3, .5, 1) .55s forwards; }
+      #boot .lume { transform-origin: 54px 54px; transform: scale(0); animation: boot-pop .45s cubic-bezier(.3, 1.6, .5, 1) 1.05s forwards; }
+      #boot .word { color: #0f1a1c; font: 700 clamp(1.5rem, 7vw, 2rem)/1 'Archivo Variable', system-ui, sans-serif; font-stretch: 112%; opacity: 0; transform: translateY(8px);
+        animation: boot-rise .6s ease .9s forwards; }
+      #boot .line { color: #5e6b6c; font: 500 .82rem/1 'Archivo Variable', system-ui, sans-serif; letter-spacing: .04em; opacity: 0; animation: boot-fade .6s ease 1.15s forwards; margin-top: -10px; }
+      @keyframes boot-draw { to { stroke-dashoffset: 0; } }
+      @keyframes boot-fade { to { opacity: 1; } }
+      @keyframes boot-rise { to { opacity: 1; transform: none; } }
+      @keyframes boot-pop { to { transform: scale(1); } }
+      @keyframes boot-hour { from { opacity: 1; transform: rotate(60deg); } to { opacity: 1; transform: rotate(0deg); } }
+      @keyframes boot-minute { from { opacity: 1; transform: rotate(-60deg); } to { opacity: 1; transform: rotate(0deg); } }
+      @media (prefers-reduced-motion: reduce) { #boot * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+    </style>
+  </head>
+
+  <body>
+    <div id="boot" aria-hidden="true">
+      <svg viewBox="0 0 108 108" fill="none" stroke="#0f1a1c" stroke-linecap="round">
+        <defs><linearGradient id="bootg" x1="20" y1="20" x2="88" y2="88" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6fa0ff" /><stop offset=".55" stop-color="#8f7bff" /><stop offset="1" stop-color="#c78bff" /></linearGradient></defs>
+        <g class="ticks" stroke="#0f1a1c" stroke-opacity=".4" stroke-width="1"><circle cx="54" cy="54" r="44" stroke-dasharray=".6 4" /><circle cx="54" cy="54" r="51" stroke-opacity=".25" /></g>
+        <circle class="dial" cx="54" cy="54" r="23" stroke-width="4.6" transform="rotate(-90 54 54)" />
+        <path class="hour" d="M54 54L44.2 48.3" stroke-width="4.6" />
+        <path class="minute" d="M54 54L67 46.5" stroke-width="4.6" />
+        <rect x="79.6" y="49.5" width="4.6" height="9" rx="2.3" fill="#0f1a1c" stroke="none" class="ticks" />
+        <circle class="lume" cx="54" cy="54" r="3.4" fill="#ff4f1f" stroke="none" />
+      </svg>
+      <div class="word">My Watch</div>
+      <div class="line">Faces, made by you</div>
+    </div>
+    <app-root></app-root>
+  </body>
+</html>

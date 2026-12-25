@@ -1,0 +1,123 @@
+<ion-content [fullscreen]="true">
+  <div class="watch">
+    <header class="top">
+      <h1>Watch</h1>
+      <span class="state" [class.live]="device.connected()" [class.busy]="device.status() === 'connecting'">{{ device.connected() ? 'Connected' : device.status() === 'connecting' ? 'Connecting' : 'Not connected' }}</span>
+    </header>
+
+    @if (device.connected() && device.info(); as info) {
+      <section class="showcase">
+        @if (device.mode() === 'simulator') {
+          <app-watch-stage [pixels]="simFrame()">
+            @if (!simFrame()) {
+              <p class="builtin">Built-in face {{ info.displayedFace }}</p>
+            }
+          </app-watch-stage>
+        } @else {
+          <div class="glyph" aria-hidden="true">
+            <i></i><i></i>
+            <svg viewBox="0 0 108 108"><circle cx="54" cy="54" r="23" /><path d="M54 54L44.2 48.3M54 54L67 46.5" /><rect x="79.6" y="49.5" width="4.6" height="9" rx="2.3" class="solid" /><circle cx="54" cy="54" r="3.4" class="lume" /></svg>
+          </div>
+        }
+        <h2>{{ info.name }}</h2>
+        <p class="sub">Firmware {{ info.firmware }}</p>
+      </section>
+
+      <section class="stats">
+        <div class="stat">
+          <span>Battery</span>
+          <strong>{{ info.battery }}%</strong>
+          <i class="bar" [class.low]="info.battery < 20"><b [style.width.%]="info.battery"></b></i>
+        </div>
+        <div class="stat">
+          <span>In your slot</span>
+          <strong class="text">{{ ownFace() ? 'A face from My Watch' : 'Vendor face ' + info.storeFaceId }}</strong>
+        </div>
+      </section>
+
+      <section>
+        <h3>Face on the wrist</h3>
+        <div class="slots">
+          @for (n of slots; track n) {
+            <button [class.on]="info.displayedFace === n" (click)="device.showFace(n)">{{ slotName(n) }}</button>
+          }
+        </div>
+      </section>
+
+      <section class="tools">
+        <button class="tool" (click)="device.syncTime()">
+          <app-icon name="sync" />
+          Set the time from this device
+        </button>
+        <button class="tool" (click)="device.restoreOriginal()" [disabled]="device.progress() !== null">
+          <app-icon name="restore" />
+          @if (device.progress() !== null) {
+            Sending {{ device.progress() }}%
+          } @else {
+            Put the original face back
+          }
+        </button>
+        <button class="tool danger-text" (click)="device.disconnect()">
+          <app-icon name="close" />
+          Disconnect
+        </button>
+      </section>
+    } @else {
+      <section class="showcase idle">
+        <div class="glyph" aria-hidden="true">
+          <i></i><i></i>
+          <svg viewBox="0 0 108 108"><circle cx="54" cy="54" r="23" /><path d="M54 54L44.2 48.3M54 54L67 46.5" /><rect x="79.6" y="49.5" width="4.6" height="9" rx="2.3" class="solid" /><circle cx="54" cy="54" r="3.4" class="lume" /></svg>
+        </div>
+        @if (device.searching() || device.found().length) {
+          <div class="nearby">
+            <header>
+              <strong>Nearby watches</strong>
+              <span class="hunt" [class.on]="device.searching()">{{ device.searching() ? 'Searching' : device.found().length + ' found' }}</span>
+            </header>
+            <ul>
+              @for (w of device.found(); track w.id) {
+                <li>
+                  <button (click)="device.pick(w)" [disabled]="device.status() === 'connecting'">
+                    <span class="bub"><app-icon name="watch-on" [size]="22" /></span>
+                    <span class="who">
+                      <strong>{{ w.name }}</strong>
+                      @if (w.compatible) {
+                        <small>Works with My Watch</small>
+                      }
+                    </span>
+                    <span class="bars" [attr.data-level]="level(w.rssi)" [attr.aria-label]="'Signal ' + level(w.rssi) + ' of 3'"><i></i><i></i><i></i></span>
+                  </button>
+                </li>
+              } @empty {
+                <li class="waiting"><i></i><i></i><i></i>Looking for watches near you</li>
+              }
+            </ul>
+            <div class="choices">
+              <button class="ghost" (click)="device.search()" [disabled]="device.searching()">Search again</button>
+              <button class="ghost" (click)="device.endSearch(); device.found.set([])">Close</button>
+            </div>
+            <p class="note">Cannot see yours? Wake the watch and close its own app. A watch appears only while no other app is holding it.</p>
+          </div>
+        } @else {
+          <p class="lead">A watch talks to one app at a time. Close the watch's own app on the phone first; open it again afterwards and it takes the watch back.</p>
+          @if (device.remembered(); as known) {
+            <p class="known">{{ device.status() === 'connecting' ? 'Connecting to ' + known.name : 'Looking for ' + known.name + '. It connects by itself when it is in reach.' }}</p>
+          }
+          <div class="choices">
+            <button class="primary" (click)="device.connect('bluetooth')" [disabled]="!device.bluetoothSupported || device.status() === 'connecting'">
+              <app-icon name="bluetooth" [size]="18" />Connect a watch
+            </button>
+            <button class="ghost" (click)="device.connect('simulator')" [disabled]="device.status() === 'connecting'"><app-icon name="simulator" [size]="18" />Use the simulator</button>
+          </div>
+        }
+        @if (!device.bluetoothSupported) {
+          <p class="note">This browser cannot use Bluetooth. Chrome or Edge on a PC, or Chrome on Android, can.</p>
+        }
+      </section>
+    }
+
+    @if (device.error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </div>
+</ion-content>

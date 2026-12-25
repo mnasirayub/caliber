@@ -1,0 +1,285 @@
+<ion-content [fullscreen]="true">
+  <div class="studio">
+    <header class="bar">
+      <div class="title">
+        <input class="name" [(ngModel)]="design().name" (ngModelChange)="commit()" aria-label="Face name" />
+        <select class="switch" [ngModel]="design().id" (ngModelChange)="open($event)" aria-label="Open another face">
+          @for (d of designs(); track d.id) {
+            <option [value]="d.id">{{ d.name }}</option>
+          }
+          @if (!designs().some(isCurrent)) {
+            <option [value]="design().id">{{ design().name }} (not saved)</option>
+          }
+        </select>
+      </div>
+      <div class="actions">
+        <button class="ghost icon" (click)="startNew()" aria-label="New face"><app-icon name="new" /></button>
+        <button class="ghost icon" (click)="save()" aria-label="Save"><app-icon name="save" /></button>
+        <button class="primary send" (click)="send()" [disabled]="!compiled() || device.progress() !== null">
+          <app-icon name="send" [size]="18" />
+          @if (device.progress() !== null) {
+            Sending {{ device.progress() }}%
+          } @else {
+            Send to watch
+          }
+        </button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <span class="seat"><span class="track" aria-hidden="true"></span><app-watch-stage [pixels]="frame()" [painter]="painter()" [resolution]="resolution" (drag)="onDrag($event)" /></span>
+      <button class="truth" [attr.aria-pressed]="exact()" (click)="exact.set(!exact())">
+        <app-icon [name]="exact() ? 'eye' : 'eye-off'" [size]="16" />{{ exact() ? 'Showing the watch\'s own pixels' : 'Show the watch\'s own pixels' }}
+      </button>
+      <div class="readout" [class]="weight()">
+        <span class="size">{{ kb(bytes()) }} KB</span>
+        <span class="meter"><i [style.width.%]="(bytes() / 3000) | number: '1.0-0'"></i></span>
+        <span class="note">
+          @if (problem()) {
+            {{ problem() }}
+          } @else if (weight() === 'light') {
+            Light. About {{ seconds() }} s to send.
+          } @else if (weight() === 'medium') {
+            Getting heavy. About {{ seconds() }} s to send.
+          } @else {
+            Heavy. About {{ seconds() }} s to send; try fewer colours or a simpler background.
+          }
+        </span>
+      </div>
+      @if (selected(); as l) {
+        <div class="caliper" aria-label="Position of the selected layer">
+          <button (click)="nudge(l, -1, 0)" aria-label="Move left"><app-icon name="left" [size]="18" /></button>
+          <span>x {{ l.x }}</span>
+          <button (click)="nudge(l, 1, 0)" aria-label="Move right"><app-icon name="right" [size]="18" /></button>
+          <button (click)="nudge(l, 0, -1)" aria-label="Move up"><app-icon name="up" [size]="18" /></button>
+          <span>y {{ l.y }}</span>
+          <button (click)="nudge(l, 0, 1)" aria-label="Move down"><app-icon name="down" [size]="18" /></button>
+        </div>
+      }
+    </section>
+
+    <section class="tray">
+      <div class="rail" role="tablist" aria-label="What to edit">
+        <button role="tab" class="chip" [attr.aria-selected]="tray() === 'background'" (click)="tray.set('background')">
+          <span class="bub"><app-icon name="background" [size]="20" /></span>Background
+        </button>
+        @for (l of design().layers; track l.id) {
+          <button role="tab" class="chip" [class.off]="!l.visible" [attr.aria-selected]="tray() === 'edit' && l.id === selectedId()" (click)="select(l.id)">
+            <span class="bub"><app-icon [name]="l.type" [size]="20" /></span>{{ l.name }}
+          </button>
+        }
+        <button role="tab" class="chip add" [attr.aria-selected]="tray() === 'layers'" (click)="tray.set('layers')">
+          <span class="bub"><app-icon name="add" [size]="20" /></span>Add
+        </button>
+      </div>
+
+      @switch (tray()) {
+        @case ('layers') {
+          <div class="panel">
+            <div class="group">
+              <h3><app-icon name="add" [size]="18" />Add to this face</h3>
+              <div class="tiles">
+                @for (t of addable; track t) {
+                  <button (click)="add(t)"><span class="bub"><app-icon [name]="t" [size]="22" /></span>{{ labels[t] }}</button>
+                }
+              </div>
+            </div>
+            <div class="group">
+              <h3><app-icon name="layout" [size]="18" />On this face</h3>
+              <ul class="layers">
+                @for (l of design().layers; track l.id) {
+                  <li [class.on]="l.id === selectedId()" [class.off]="!l.visible">
+                    <button class="pick" (click)="select(l.id)"><span class="bub"><app-icon [name]="l.type" [size]="18" /></span>{{ l.name }}</button>
+                    <button class="mini" (click)="toggle(l)" [attr.aria-label]="l.visible ? 'Hide' : 'Show'"><app-icon [name]="l.visible ? 'eye' : 'eye-off'" [size]="20" /></button>
+                    <button class="mini danger" (click)="remove(l)" aria-label="Remove"><app-icon name="trash" [size]="20" /></button>
+                  </li>
+                } @empty {
+                  <li class="empty">Nothing yet. Pick something above.</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+        @case ('edit') {
+          @if (selected(); as l) {
+            <div class="panel">
+              <header class="what">
+                <span class="bub big"><app-icon [name]="l.type" [size]="24" /></span>
+                <strong>{{ l.name }}</strong>
+                <button class="mini" (click)="toggle(l)" [attr.aria-label]="l.visible ? 'Hide' : 'Show'"><app-icon [name]="l.visible ? 'eye' : 'eye-off'" [size]="20" /></button>
+                <button class="mini danger" (click)="remove(l)" aria-label="Remove"><app-icon name="trash" [size]="20" /></button>
+              </header>
+              @switch (l.type) {
+                @case ('time') {
+                  @let t = asTime(l);
+                  <div class="group">
+                  <h3><app-icon name="layout" [size]="18" />Layout</h3>
+                  <div class="row">
+                    <label class="field grow">
+                      <span>Arrangement</span>
+                      <select [(ngModel)]="t.arrangement" (ngModelChange)="commit()">
+                        <option value="row">Side by side</option>
+                        <option value="stacked">Hours above minutes</option>
+                      </select>
+                    </label>
+                    @if (t.arrangement === 'row') {
+                      <label class="field toggle"><span>Colon</span><input type="checkbox" [(ngModel)]="t.colon" (ngModelChange)="commit()" /></label>
+                    }
+                  </div>
+                  <label class="field">
+                    <span>Gap between hours and minutes <output>{{ t.gap }} px</output></span>
+                    <input type="range" min="-30" max="60" [(ngModel)]="t.gap" (ngModelChange)="commit()" />
+                  </label>
+                  </div>
+                  <h4>Hours</h4>
+                  <app-style-editor [style]="t.style" (changed)="commit()" />
+                  <label class="field toggle solo">
+                    <span>Give the minutes their own look</span>
+                    <input type="checkbox" [ngModel]="!!t.minuteStyle" (ngModelChange)="splitMinutes(t, $event)" />
+                  </label>
+                  @if (t.minuteStyle; as ms) {
+                    <h4>Minutes</h4>
+                    <app-style-editor [style]="ms" (changed)="commit()" />
+                  }
+                }
+                @case ('date') {
+                  @let d = asDate(l);
+                  <div class="group">
+                  <h3><app-icon name="layout" [size]="18" />Layout</h3>
+                  <div class="row">
+                    <label class="field grow">
+                      <span>Shows</span>
+                      <select [(ngModel)]="d.format" (ngModelChange)="commit()">
+                        <option value="DD">Day</option>
+                        <option value="MM">Month only</option>
+                        <option value="DD/MM">Day and month</option>
+                        <option value="MM/DD">Month and day</option>
+                      </select>
+                    </label>
+                    @if (d.format !== 'DD') {
+                      <label class="field"><span>Between</span><input class="short" maxlength="1" [(ngModel)]="d.separator" (ngModelChange)="commit()" /></label>
+                    }
+                  </div>
+                  </div>
+                  <app-style-editor [style]="d.style" (changed)="commit()" />
+                }
+                @case ('hands') {
+                  @let h = asHands(l);
+                  @for (hand of [['Hour hand', h.hour], ['Minute hand', h.minute]]; track $index) {
+                    @let hd = $any(hand[1]);
+                    <div class="group">
+                    <h3><app-icon name="hands" [size]="18" />{{ hand[0] }}</h3>
+                    <div class="row">
+                      <label class="field"><span>Colour</span><input type="color" [(ngModel)]="hd.color" (ngModelChange)="commit()" /></label>
+                      <label class="field grow"><span>Length <output>{{ hd.length }}</output></span><input type="range" min="20" max="115" [(ngModel)]="hd.length" (ngModelChange)="commit()" /></label>
+                      <label class="field grow"><span>Width <output>{{ hd.width }}</output></span><input type="range" min="1" max="16" [(ngModel)]="hd.width" (ngModelChange)="commit()" /></label>
+                    </div>
+                    </div>
+                  }
+                  @if (h.second; as sh) {
+                    <div class="group">
+                    <h3><app-icon name="seconds" [size]="18" />Second hand</h3>
+                    <div class="row">
+                      <label class="field"><span>Colour</span><input type="color" [(ngModel)]="sh.color" (ngModelChange)="commit()" /></label>
+                      <label class="field grow"><span>Length <output>{{ sh.length }}</output></span><input type="range" min="20" max="115" [(ngModel)]="sh.length" (ngModelChange)="commit()" /></label>
+                      <label class="field"><span>Centre</span><input type="color" [(ngModel)]="h.capColor" (ngModelChange)="commit()" /></label>
+                    </div>
+                    </div>
+                  }
+                }
+                @case ('text') {
+                  @let tx = asText(l);
+                  <div class="group"><label class="field"><span>Text</span><input [(ngModel)]="tx.text" (ngModelChange)="commit()" /></label></div>
+                  <app-style-editor [style]="tx.style" (changed)="commit()" />
+                }
+                @case ('weekday') {
+                  <p class="hint">One picture is made for each day, so any wording or language works.</p>
+                  <app-style-editor [style]="asLabels(l).style" (changed)="commit()" />
+                }
+                @case ('monthName') {
+                  <app-style-editor [style]="asLabels(l).style" (changed)="commit()" />
+                }
+                @case ('seconds') {
+                  <app-style-editor [style]="$any(l).style" (changed)="commit()" />
+                }
+                @default {
+                  @let v = asValue(l);
+                  <div class="group">
+                  <h3><app-icon name="layout" [size]="18" />Layout</h3>
+                  <label class="field">
+                    <span>Grows from</span>
+                    <select [(ngModel)]="v.align" (ngModelChange)="commit()">
+                      <option value="center">The middle</option>
+                      <option value="left">The left edge</option>
+                      <option value="right">The right edge</option>
+                    </select>
+                  </label>
+                  </div>
+                  <app-style-editor [style]="v.style" (changed)="commit()" />
+                }
+              }
+            </div>
+          } @else {
+            <p class="hint pad">Pick something in the strip above to edit it, or tap Add.</p>
+          }
+        }
+        @case ('background') {
+          @let b = design().background;
+          <div class="panel">
+            <div class="group">
+            <h3><app-icon name="colour" [size]="18" />Colour</h3>
+            <div class="row">
+              <label class="field"><span>Colour</span><input type="color" [(ngModel)]="b.fill.color" (ngModelChange)="commit()" /></label>
+              <label class="field toggle"><span>Gradient</span><input type="checkbox" [ngModel]="!!b.fill.color2" (ngModelChange)="b.fill.color2 = $event ? '#101a3a' : null; commit()" /></label>
+              @if (b.fill.color2) {
+                <label class="field"><span>To</span><input type="color" [(ngModel)]="b.fill.color2" (ngModelChange)="commit()" /></label>
+                <label class="field grow"><span>Angle <output>{{ b.fill.angle }}°</output></span><input type="range" min="0" max="360" step="15" [(ngModel)]="b.fill.angle" (ngModelChange)="commit()" /></label>
+              }
+            </div>
+            </div>
+            <div class="group">
+            <h3><app-icon name="picture" [size]="18" />Picture</h3>
+            <div class="row">
+              <label class="file">
+                <input type="file" accept="image/*" (change)="pickBackground($event)" />
+                {{ b.image ? 'Change picture' : 'Use a picture' }}
+              </label>
+              @if (b.image) {
+                <button class="ghost" (click)="clearBackground()">Remove picture</button>
+              }
+            </div>
+            @if (b.image) {
+              <label class="field"><span>Zoom <output>{{ b.imageScale | number: '1.1-1' }}×</output></span><input type="range" min="1" max="3" step="0.1" [(ngModel)]="b.imageScale" (ngModelChange)="commit()" /></label>
+              <label class="field"><span>Darken <output>{{ b.dim * 100 | number: '1.0-0' }}%</output></span><input type="range" min="0" max="0.9" step="0.05" [(ngModel)]="b.dim" (ngModelChange)="commit()" /></label>
+            }
+            </div>
+            <div class="group">
+            <h3><app-icon name="marks" [size]="18" />Marks and quality</h3>
+            <div class="row">
+              <label class="field grow">
+                <span>Marks around the edge</span>
+                <select [(ngModel)]="b.ticks" (ngModelChange)="commit()">
+                  <option [ngValue]="0">None</option>
+                  <option [ngValue]="12">Hours</option>
+                  <option [ngValue]="60">Minutes</option>
+                </select>
+              </label>
+              @if (b.ticks) {
+                <label class="field"><span>Colour</span><input type="color" [(ngModel)]="b.tickColor" (ngModelChange)="commit()" /></label>
+              }
+            </div>
+            <label class="field">
+              <span>Colour depth</span>
+              <select [(ngModel)]="design().colourLevels" (ngModelChange)="commit()">
+                <option [ngValue]="32">Full (best looking)</option>
+                <option [ngValue]="16">Reduced (lighter file)</option>
+                <option [ngValue]="8">Minimal (lightest file)</option>
+              </select>
+            </label>
+            </div>
+          </div>
+        }
+      }
+    </section>
+  </div>
+</ion-content>
