@@ -2,7 +2,7 @@
   <div class="watch">
     <header class="top">
       <h1>Watch</h1>
-      <span class="state" [class.live]="device.connected()" [class.busy]="device.status() === 'connecting'">{{ device.connected() ? 'Connected' : device.status() === 'connecting' ? 'Connecting' : 'Not connected' }}</span>
+      <span class="state" [class.live]="device.connected()" [class.busy]="device.status() === 'connecting' || device.seeking()">{{ device.connected() ? 'Connected' : device.status() === 'connecting' ? 'Connecting' : device.seeking() ? 'Looking' : 'Not connected' }}</span>
     </header>
 
     @if (device.connected() && device.info(); as info) {

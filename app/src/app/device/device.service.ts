@@ -48,6 +48,8 @@ export class DeviceService {
   readonly remembered = signal<RememberedWatch | null>(this.native ? recallWatch(localStorage) : null);
   private retry: ReturnType<typeof setTimeout> | undefined;
   private attempts = 0;
+  /** True while the app is quietly looking for the remembered watch. */
+  readonly seeking = signal(false);
   /** The Android app's own search: what it has found so far, strongest signal first, and whether it is still looking. */
   readonly found = signal<FoundWatch[]>([]);
   readonly searching = signal(false);
@@ -117,9 +119,9 @@ export class DeviceService {
   private async reconnect(): Promise<void> {
     const watch = this.remembered();
     clearTimeout(this.retry);
-    if (!watch || this.status() !== 'disconnected' || this.searching()) return;
+    if (!watch || this.status() !== 'disconnected' || this.searching() || this.seeking()) return;
     this.mode.set('bluetooth');
-    this.status.set('connecting');
+    this.seeking.set(true);
     try {
       const bt = await CapacitorBleTransport.reconnect(watch.id, watch.name, () => this.dropped());
       this.transport = bt;
@@ -131,15 +133,16 @@ export class DeviceService {
     } catch {
       this.transport = null;
       this.device = null;
-      this.status.set('disconnected');
       this.again();
+    } finally {
+      this.seeking.set(false);
     }
   }
 
   private again(): void {
     clearTimeout(this.retry);
     // quick at first, since the usual case is a watch that is right there; then patient
-    if (this.remembered()) this.retry = setTimeout(() => void this.reconnect(), this.attempts++ < 4 ? 3_000 : 20_000);
+    if (this.remembered()) this.retry = setTimeout(() => void this.reconnect(), this.attempts++ < 4 ? 3_000 : this.attempts < 12 ? 20_000 : 60_000);
   }
 
   simulatorFrame(now: Date): Uint8Array | null {

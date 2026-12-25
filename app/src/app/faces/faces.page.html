@@ -30,11 +30,11 @@
 
     @if (featured(); as f) {
       <button class="hero" (click)="customise(f.card, !f.own)">
-        <span class="seat"><span class="track" aria-hidden="true"></span><app-watch-stage [pixels]="f.card.frame" [painter]="heroPainter()" [resolution]="heroPainter() === f.card.paint ? cardSize : heroSize" /></span>
+        <span class="seat"><span class="track" aria-hidden="true"></span><app-watch-stage [pixels]="null" [painter]="heroPainter()" [resolution]="heroPainter() === f.card.paint ? cardSize : heroSize" /></span>
         <span class="plate">
           <span class="text">
             <strong>{{ f.card.design.name }}</strong>
-            <small>{{ f.card.problem ?? (f.card.bytes ? kb(f.card.bytes) + ' KB' : 'Drawing') }}</small>
+            <small>{{ f.card.problem ?? (f.card.bytes ? kb(f.card.bytes) + ' KB' : f.card.paint ? ' ' : 'Drawing') }}</small>
           </span>
           <span class="go"><app-icon name="edit" [size]="18" />Customise</span>
         </span>
@@ -46,9 +46,9 @@
         @for (item of rest(); track item.card.design.id) {
           <li>
             <button class="card" (click)="customise(item.card, !item.own)">
-              <span class="pedestal"><app-watch-stage size="small" [pixels]="item.card.frame" [painter]="item.card.paint" [resolution]="cardSize" /></span>
+              <span class="pedestal"><app-watch-stage size="small" [pixels]="null" [painter]="item.card.paint" [resolution]="cardSize" /></span>
               <span class="name">{{ item.card.design.name }}</span>
-              <span class="meta" [class.bad]="item.card.problem">{{ item.card.problem ?? (item.card.bytes ? kb(item.card.bytes) + ' KB' : 'Drawing') }}</span>
+              <span class="meta" [class.bad]="item.card.problem">{{ item.card.problem ?? (item.card.bytes ? kb(item.card.bytes) + ' KB' : item.card.paint ? ' ' : 'Drawing') }}</span>
             </button>
           </li>
         }

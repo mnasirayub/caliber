@@ -22,7 +22,7 @@ export class AppComponent {
       setTimeout(() => {
         boot.classList.add('done');
         setTimeout(() => boot.remove(), 500);
-      }, Math.max(0, 1900 - performance.now()));
+      }, Math.max(0, 1400 - performance.now()));
     });
   }
 }

@@ -10,14 +10,14 @@ import {
   DateLayer, FaceDesign, HandsLayer, LAYER_LABEL, LabelsLayer, Layer, LayerType, TextLayer, TimeLayer, ValueLayer, newDesign, newLayer, textStyle, uid,
 } from './design.model';
 import { builtinFaces } from './builtin-faces';
-import { CompiledFace, Poster, compileFace, paintFace } from './face-compiler';
+import { CompiledFace, Poster, compileFace, paintFace, sharpSize } from './face-compiler';
 import { LibraryService } from './library.service';
 import { placeLayer } from './placement';
 import { StyleEditorComponent } from './style-editor.component';
 import { applyTheme } from './theme';
 
-/** Pixels across for the Studio's preview: nine times the watch's 240, a little over 2K. */
-const SHARP = 2160;
+/** Pixels across for the Studio's preview: as many as this screen can show. */
+const SHARP = sharpSize();
 const LIGHT_BYTES = 150_000;
 const HEAVY_BYTES = 300_000;
 
@@ -46,6 +46,8 @@ export class StudioPage {
   readonly selected = computed<Layer | null>(() => this.design().layers.find((l) => l.id === this.selectedId()) ?? null);
   readonly frame = computed(() => {
     const c = this.compiled();
+    // while the large drawing is on screen the exact pixels are not needed, so they are not redrawn every second
+    if (this.poster() && !this.exact()) return null;
     return c ? renderStoreFace(c.face, { time: this.now(), steps: 8432, heartRate: 72, kcal: 318, battery: 80 }) : null;
   });
   /** The large drawing of the face used on this screen; null while it is being made, and then the exact pixels show. */

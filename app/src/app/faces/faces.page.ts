@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { renderStoreFace } from '../../core/render/render-face';
@@ -8,7 +8,7 @@ import { WatchStageComponent } from '../shared/watch-stage.component';
 import { brandFaces } from '../studio/brand-faces';
 import { builtinFaces } from '../studio/builtin-faces';
 import { FaceDesign, uid } from '../studio/design.model';
-import { compileFace, paintFace } from '../studio/face-compiler';
+import { compileFace, paintFace, sharpSize } from '../studio/face-compiler';
 import { LibraryService } from '../studio/library.service';
 import { premiumFaces } from '../studio/premium-faces';
 import { scenicFaces } from '../studio/scenic-faces';
@@ -22,7 +22,9 @@ interface Card {
   paint: ((ctx: CanvasRenderingContext2D, size: number) => void) | null;
 }
 /** Pixels across for a card's picture (a card is about 130 points wide) and for the large one at the top. */
-const CARD = 320, HERO = 2160;
+const CARD = 320, HERO = sharpSize();
+/** Waits until the browser has nothing more urgent to do. */
+const idle = () => new Promise<void>((done) => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 90 }) : setTimeout(done, 20)));
 type Shelf = 'premium' | 'classics' | 'scenes' | 'mine';
 
 /** What every preview shows: ten past ten, the way watches are photographed. */
@@ -60,6 +62,7 @@ export class FacesPage {
 
   /** The faces on show: the open shelf, or every face whose name matches the search. */
   readonly shown = computed<{ card: Card; own: boolean }[]>(() => {
+    this.version();
     const q = this.query().trim().toLowerCase();
     if (!q) return this.lists[this.shelf()]().map((card) => ({ card, own: this.shelf() === 'mine' }));
     return (Object.keys(this.lists) as Shelf[]).flatMap((id) =>
@@ -85,33 +88,77 @@ export class FacesPage {
         if (this.featured()?.card.design.id === design.id) this.heroPaint.set({ id: design.id, paint: (ctx) => poster.draw(ctx, SHOWN) });
       }).catch(() => undefined);
     });
-    void this.draw(this.premium).then(() => this.draw(this.builtin)).then(() => this.draw(this.scenes));
+    // only the faces on show are drawn: opening a shelf or typing a search asks for exactly those
+    effect(() => {
+      const wanted = this.shown().map((s) => s.card);
+      untracked(() => this.want(wanted));
+    });
   }
+
+  /** Bumped whenever a card gains its picture or its size, so the list is read again. */
+  private readonly version = signal(0);
+  private queue: Card[] = [];
+  private working = false;
+  /** False while another tab is open: nothing is drawn for a screen nobody is looking at. */
+  private active = true;
 
   /** Ionic keeps the page alive, so saved faces are read again each time it is shown. */
   ionViewWillEnter(): void {
+    this.active = true;
     this.mine.set(cards(this.library.designs()));
-    void this.draw(this.mine);
+    void this.pump();
   }
 
-  private async draw(list: typeof this.builtin): Promise<void> {
-    for (const card of list()) {
-      // one face per idle slot, so scrolling and taps are never held up by the drawing
-      await new Promise<void>((done) => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 300 }) : setTimeout(done, 16)));
-      try {
-        const compiled = await compileFace(card.design);
-        card.frame = renderStoreFace(compiled.face, SHOWN);
-        card.bytes = compiled.bytes.length;
-        // a sharp picture at the size the card is shown; the large drawing itself is not kept
-        const poster = await paintFace(card.design, CARD);
-        const picture = document.createElement('canvas');
-        picture.width = picture.height = CARD;
-        poster.draw(picture.getContext('2d')!, SHOWN);
-        card.paint = (ctx) => ctx.drawImage(picture, 0, 0);
-      } catch (e) {
-        card.problem = e instanceof Error ? e.message : String(e);
+  ionViewDidLeave(): void {
+    this.active = false;
+  }
+
+  private want(wanted: Card[]): void {
+    this.queue = wanted.filter((c) => !c.paint && !c.problem);
+    void this.pump();
+  }
+
+  /** Draws the wanted pictures one per idle moment, then, when there is nothing left to draw, works out file sizes. */
+  private async pump(): Promise<void> {
+    if (this.working) return;
+    this.working = true;
+    try {
+      while (this.active) {
+        // the faces on show come first; after them the other shelves are drawn ahead, gently, so opening one is instant
+        let card = this.queue.shift();
+        if (!card) {
+          card = [...this.premium(), ...this.builtin(), ...this.scenes()].find((c) => !c.paint && !c.problem);
+          if (card) await new Promise((r) => setTimeout(r, 120));
+        }
+        if (card) {
+          if (card.paint || card.problem) continue;
+          await idle();
+          try {
+            // a sharp picture at the size the card is shown; the large drawing itself is not kept
+            const poster = await paintFace(card.design, CARD);
+            const picture = document.createElement('canvas');
+            picture.width = picture.height = CARD;
+            poster.draw(picture.getContext('2d')!, SHOWN);
+            card.paint = (ctx) => ctx.drawImage(picture, 0, 0);
+          } catch (e) {
+            card.problem = e instanceof Error ? e.message : String(e);
+          }
+          this.version.update((n) => n + 1);
+          continue;
+        }
+        // nothing left to draw: the sizes are a detail, so they come last and one at a time
+        const unsized = untracked(() => this.shown()).map((s) => s.card).find((c) => !c.bytes && !c.problem);
+        if (!unsized) break;
+        await idle();
+        try {
+          unsized.bytes = (await compileFace(unsized.design)).bytes.length;
+        } catch (e) {
+          unsized.problem = e instanceof Error ? e.message : String(e);
+        }
+        this.version.update((n) => n + 1);
       }
-      list.update((all) => [...all]);
+    } finally {
+      this.working = false;
     }
   }
 

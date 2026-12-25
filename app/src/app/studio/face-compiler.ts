@@ -20,11 +20,12 @@ export class CompileError extends Error {}
 const THUMB = 140;
 const PREVIEW_STATE: WatchState = { time: new Date(2026, 0, 28, 10, 9, 36), steps: 8432, heartRate: 72, kcal: 318, battery: 80 };
 
-function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+/** `readBack` asks for a canvas kept in ordinary memory: right for the watch file, whose pixels are read, and for small pictures, which are quicker that way. Large previews leave it off so the graphics chip holds them. */
+function canvas(w: number, h: number, readBack = true): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.ceil(w));
   c.height = Math.max(1, Math.ceil(h));
-  return [c, c.getContext('2d', { willReadFrequently: true })!];
+  return [c, c.getContext('2d', readBack ? { willReadFrequently: true } : undefined)!];
 }
 
 const cssFont = (s: TextStyle) => `${s.italic ? 'italic ' : ''}${s.weight} ${s.size}px "${s.family}", sans-serif`;
@@ -126,7 +127,7 @@ function makeFont(style: TextStyle, levels: number, bakeSpacing: boolean, K: num
   const cellW = advance + pad * 2 + (bakeSpacing ? Math.max(0, Math.round(style.spacing)) : 0);
   const cellH = m.ascent + m.descent + pad * 2;
   const digits = glyphs.map((d) => {
-    const [c, ctx] = canvas(cellW, cellH);
+    const [c, ctx] = canvas(cellW, cellH, K <= 2);
     if (style.plate) {
       ctx.fillStyle = style.plate.color;
       ctx.beginPath();
@@ -149,7 +150,7 @@ const reachOf = (h: Hand) => (h.shape === 'orb' || h.shape === 'ring' || h.shape
 function handPicture(h: Hand, levels: number, K: number, take: Take): Rgba {
   const w = Math.max(4 * K, Math.ceil(h.width) + 4 * K);
   const reach = reachOf(h);
-  const [c, ctx] = canvas(w, reach + h.tail);
+  const [c, ctx] = canvas(w, reach + h.tail, K <= 2);
   ctx.fillStyle = h.color;
   ctx.beginPath();
   if (h.shape === 'orb') {
@@ -278,7 +279,7 @@ async function assemble(design: FaceDesign, K: number, take: Take): Promise<Asse
   await document.fonts.ready;
 
   // background and everything that never changes
-  const [bgCanvas, bg] = canvas(S, S);
+  const [bgCanvas, bg] = canvas(S, S, K <= 2);
   bg.fillStyle = paint(bg, design.background.fill, 0, 0, S, S);
   bg.fillRect(0, 0, S, S);
   if (design.background.image) {
@@ -393,7 +394,7 @@ async function assemble(design: FaceDesign, K: number, take: Take): Promise<Asse
         const w = Math.ceil(Math.max(...l.labels.map((t) => textWidth(l.style, t)))) + pad * 2;
         const h = m.ascent + m.descent + pad * 2;
         const images = l.labels.map((text) => {
-          const [c, ctx] = canvas(w, h);
+          const [c, ctx] = canvas(w, h, K <= 2);
           drawText(ctx, l.style, text, w / 2, pad, m);
           return take(c, levels);
         });
@@ -427,7 +428,7 @@ async function assemble(design: FaceDesign, K: number, take: Take): Promise<Asse
         add(0, hl.hour);
         add(1, hl.minute);
         if (hl.second) add(2, hl.second);
-        const [cap, cctx] = canvas(12 * K, 12 * K);
+        const [cap, cctx] = canvas(12 * K, 12 * K, K <= 2);
         cctx.fillStyle = hl.capColor;
         cctx.beginPath();
         cctx.arc(6 * K, 6 * K, 5 * K, 0, Math.PI * 2);
@@ -460,6 +461,16 @@ export async function compileFace(design: FaceDesign): Promise<CompiledFace> {
   parts.thumbnail = thumbnailOf(renderStoreFace(draft, PREVIEW_STATE));
   const face = buildStoreFace(parts);
   return { face, bytes: encodeStoreFace(face), fontCount: fonts.length };
+}
+
+/**
+ * Pixels across for the large preview of one face. A phone screen shows the watch about 900 pixels wide, so a phone
+ * gets half as much again as that and no more: beyond it nothing looks sharper and every picture costs four times the memory.
+ * A wide screen gets the full 2160.
+ */
+export function sharpSize(): number {
+  if (typeof window === 'undefined' || window.innerWidth >= 900) return 2160;
+  return Math.min(2160, Math.max(960, Math.round((320 * (window.devicePixelRatio || 2) * 1.5) / 240) * 240));
 }
 
 /** A drawing of a face at any size, for the app's own screens. The watch still gets the 240 pixel file. */
